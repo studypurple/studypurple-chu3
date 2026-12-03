@@ -74,7 +74,7 @@ small{font-size:12px}
 .rk-name b{font-size:20px;font-weight:900}
 .rk-xp{font-weight:700;font-size:18px;color:var(--cta-ink);white-space:nowrap}
 .rk-xp small{font-size:11px}
-.rk-steps{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.rk-steps{display:grid;grid-template-columns:repeat(10,1fr);gap:3px}
 .rk-steps i{height:6px;border-radius:3px;background:var(--surface2)}
 .rk-steps i.done{background:var(--accent)}
 .rk-steps i.now{background:var(--cta)}
@@ -544,7 +544,10 @@ function hwWords(){
   HWC = {key, list}; return list;
 }
 const hwDesc = h => `No.${h.from||1}〜${h.to||2500}` + ((h.pos||'all')!=='all' ? '・' + HWPOS.find(x=>x[0]===h.pos)[1] : '') + (h.order==='rand' ? '・ランダム順' : '・番号順');
-const RANKS = [[0,'見習い大工'],[500,'石工'],[2000,'大工の棟梁'],[6000,'築城名人'],[15000,'お城の主']];
+const RANKS = [[0,'見習い大工'],[200,'石運び'],[500,'石工'],[1000,'足軽大工'],[2000,'大工の棟梁'],[3500,'天守番'],[6000,'築城名人'],[9000,'城代'],[12000,'若殿'],[15000,'お城の主']];
+/* 連続日数ボーナス: streak counted as it will be after studying today */
+const streakNow = () => { const t = TODAY(); return S.last === t ? S.streak : (S.last >= 0 && t - S.last === 1) ? S.streak + 1 : 1; };
+const streakMult = d => d >= 14 ? 2 : d >= 7 ? 1.5 : d >= 3 ? 1.2 : 1;
 const rankOf = xp => { let r = 0; RANKS.forEach((x,i)=>{ if (xp >= x[0]) r = i; }); return r; };
 /* rank card: current rank, the five steps of building the castle, and XP to the next rank */
 function rankCard(){
@@ -554,7 +557,7 @@ function rankCard(){
     <div class="rk-name"><small>いまのランク</small><b>${esc(cur[1])}</b></div><span class="rk-xp num">${S.xp.toLocaleString()}<small> XP</small></span></div>
     <div class="rk-steps" aria-hidden="true">${RANKS.map((x,i)=>`<i class="${i<r?'done':i===r?'now':''}"></i>`).join('')}</div>
     <div class="bar"><b style="width:${pct}%"></b></div>
-    <p class="hint">${nxt ? `あと <b class="num">${(nxt[0]-S.xp).toLocaleString()}</b> XPで「${esc(nxt[1])}」にランクアップ！` : '最高ランク「お城の主」！ このまま入試まで走りきろう'}</p></section>`;
+    <p class="hint">${nxt ? `あと <b class="num">${(nxt[0]-S.xp).toLocaleString()}</b> XPで「${esc(nxt[1])}」にランクアップ！` + (()=>{ const d = streakNow(), m = streakMult(d); return m > 1 ? `<br>🔥${S.last===TODAY()?'':'今日やると'}連続${d}日ボーナス：もらえるXPが <b class="num">×${m}</b>` : `<br>3日続けると、もらえるXPが×1.2に！`; })() : '最高ランク「お城の主」！ このまま入試まで走りきろう'}</p></section>`;
 }
 
 /* ---- questions ---- */
@@ -811,7 +814,6 @@ function startLesson(kind, mode){
   else if (kind==='ta'){ const deck = taDeck(); extra = {end: Date.now()+60000, score:0, deck}; qs = [makeQ(deck.pop(), 'ej')]; }
   else if (kind==='boss'){
     if (S.bossDay === TODAY()){ toastHome('ボス戦は1日1回です。また明日挑戦しよう！'); return; }
-    S.bossDay = TODAY(); save();
     const wk = weekId(), from = wk*7 - 3;
     let pool = W.filter(w => rec(w.no) && rec(w.no)[3] >= from);
     if (pool.length < 12) pool = W.filter(w => box(w.no) >= 1);
@@ -927,6 +929,7 @@ function check(){
   else if (q.type==='form') ok = q.w.falt[q.k].includes(normType(q.input));
   else ok = L.sel === q.correct;
   L.res = ok; L.checked = true;
+  if (L.kind==='boss' && S.bossDay !== TODAY()) S.bossDay = TODAY();
   if (!q.retry) L.total++;
   grade(q, ok);
   if (ok){
@@ -969,10 +972,10 @@ function finish(){
   if (k==='learn'){ const n = L.qs.length; L = null; sfx('clear');
     $app.innerHTML = `<div class="res"><img class="p hop" src="${PAPURU}" alt="ぱぷる"><h1>${n}語を見ました</h1><p>覚えたら、テストで確かめよう。この${n}語が先に出ます。</p>
       <button class="go" data-act="study" data-v="normal">テストする（10問）</button><button class="go2" data-act="learn">もう一度見る</button><button class="ghost" data-act="home">ホームにもどる</button></div>`; return; }
-  if (k==='ta'){ const best = L.score > S.ta; if (best) S.ta = L.score; L.xp = L.score*3; title = best ? '自己ベスト更新！' : 'タイムアップ！';
-    extra = `<div class="rgrid"><div class="rbox"><small>正解</small><b>${L.score}</b></div><div class="rbox"><small>自己ベスト</small><b>${S.ta}</b></div><div class="rbox"><small>獲得XP</small><b>+${L.xp}</b></div></div>`; }
-  else if (k==='boss'){ const win = L.hp===0; if (win){ S.boss[weekId()] = true; L.xp += 100; } title = win ? 'ボス撃破！' : 'ボスに負けた…';
-    extra = `<p>${win ? 'ボーナス +100XP。来週また新しいボスが来ます。' : 'まちがえた単語を復習して、もう一度挑戦しよう。'}</p>`; }
+  if (k==='ta'){ const best = L.score > S.ta; if (best) S.ta = L.score; L.xp = L.score*6 + (best && L.score >= 3 ? 50 : 0); title = best ? '自己ベスト更新！' : 'タイムアップ！';
+    extra = `<div class="rgrid"><div class="rbox"><small>正解</small><b>${L.score}</b></div><div class="rbox"><small>自己ベスト</small><b>${S.ta}</b></div><div class="rbox"><small>獲得XP</small><b>+${L.xp}</b></div></div>${best && L.score >= 3 ? '<p class="grow">自己ベストボーナス +50XP</p>' : ''}`; }
+  else if (k==='boss'){ const win = L.hp===0; if (win){ S.boss[weekId()] = true; L.xp += 200; } title = win ? 'ボス撃破！' : 'ボスに負けた…';
+    extra = `<p>${win ? 'ボーナス +200XP。来週また新しいボスが来ます。' : 'まちがえた単語を復習して、もう一度挑戦しよう。'}</p>`; }
   else if (k==='diag'){ const el = L.qs.filter(q=>q.w.el && !q.retry), ot = L.qs.filter(q=>!q.w.el && !q.retry);
     const r1 = el.filter(q=>rec(q.w.no)).length/Math.max(1,el.length), r2 = ot.filter(q=>rec(q.w.no)).length/Math.max(1,ot.length);
     const est = Math.round(r1*W.filter(w=>w.el).length + r2*W.filter(w=>!w.el).length);
@@ -981,6 +984,7 @@ function finish(){
       <p>正解した単語は「定着中」になり、1〜2週間後に確認で出ます。</p>
       ${r1 >= .75 ? `<button class="go2" data-act="markel">小学校で習った602語も「定着中」にする</button>` : ''}`; }
   if (L.miss.length===0 && L.total >= 8 && k!=='ta' && k!=='diag'){ L.xp += 20; extra += '<p class="grow">ノーミスボーナス +20XP</p>'; }
+  if (k!=='diag' && L.xp > 0){ const d = streakNow(), m = streakMult(d), b = Math.round(L.xp*(m-1)); if (b > 0){ L.xp += b; extra += `<p class="grow">🔥連続${d}日ボーナス ×${m} +${b}XP</p>`; } }
   S.xp += L.xp;
   setTimeout(() => sendReport(true), 300);
   if (S.last !== t){ S.streak = (S.last >= 0 && t - S.last === 1) ? S.streak+1 : 1; S.last = t; }
