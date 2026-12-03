@@ -75,6 +75,7 @@ small{font-size:12px}
 .rk-xp{font-weight:700;font-size:18px;color:var(--cta-ink);white-space:nowrap}
 .rk-xp small{font-size:11px}
 .rk-steps{display:grid;grid-template-columns:repeat(10,1fr);gap:3px}
+.rk-steps i.last{background:linear-gradient(90deg,var(--surface2),transparent)}
 .rk-steps i{height:6px;border-radius:3px;background:var(--surface2)}
 .rk-steps i.done{background:var(--accent)}
 .rk-steps i.now{background:var(--cta)}
@@ -114,6 +115,42 @@ small{font-size:12px}
 .tile .big{font-family:var(--f-en);font-weight:700;font-size:22px;color:var(--ink);line-height:1.2}
 .tile.boss{background:linear-gradient(135deg,var(--surface),var(--accent-soft))}
 .tile.done{opacity:.7}
+.pd{position:relative;display:inline-block;line-height:0}
+.pd img{display:block;width:100%;height:auto}
+.pd svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.tile.gacha{grid-column:1 / -1;flex-direction:row;align-items:center;gap:12px;background:linear-gradient(135deg,var(--surface),color-mix(in srgb,var(--cta) 18%,var(--surface)))}
+.tile.gacha .pd{width:64px;flex:none}
+.tile.gacha .gt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.gtitle{display:inline-block;width:fit-content;justify-self:start;margin-top:4px;font-size:12px;font-weight:700;color:var(--cta);border:1.5px solid var(--cta);border-radius:999px;padding:1px 10px;line-height:1.5}
+.gwrap{display:grid;gap:14px}
+.gtop{display:flex;align-items:center;gap:10px}
+.gtop h1{margin:0;font-size:20px}
+.gstage{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:16px;display:grid;justify-items:center;gap:10px;text-align:center}
+.gstage .pd{width:170px}
+.gtk{font-size:15px}.gtk b{font-family:var(--f-en);font-size:24px;color:var(--cta)}
+.gcap{width:110px;height:110px;border-radius:50%;background:linear-gradient(180deg,var(--cta) 50%,#fff 50%);border:4px solid var(--ink);position:relative;animation:gshake .25s infinite alternate}
+.gcap::after{content:"";position:absolute;left:-4px;right:-4px;top:calc(50% - 4px);height:8px;background:var(--ink)}
+@keyframes gshake{from{transform:rotate(-12deg)}to{transform:rotate(12deg)}}
+.gres{border-radius:18px;padding:14px;display:grid;justify-items:center;gap:6px;border:2px solid var(--line);background:var(--surface);animation:gpop .4s ease-out}
+.gres.r1{border-color:#60a5fa;background:color-mix(in srgb,#60a5fa 12%,var(--surface))}
+.gres.r2{border-color:#f5b301;background:color-mix(in srgb,#f5b301 18%,var(--surface))}
+.gres .rar{font-weight:900;font-size:13px;letter-spacing:.1em}
+.gres.r1 .rar{color:#2563eb}.gres.r2 .rar{color:#b45309}
+.gres > svg{width:110px;height:110px}
+.gres .pd{width:130px}
+.gitem .pd{width:64px}
+@keyframes gpop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+.gsec{display:grid;gap:8px}
+.gsec h2{font-size:16px;margin:0}
+.ggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
+.gitem{background:var(--surface);border:1.5px solid var(--line);border-radius:14px;padding:8px 6px;display:grid;justify-items:center;gap:4px;font-size:12px;font-weight:700;min-width:0}
+.gitem > svg{width:64px;height:64px}
+.gitem.on{border-color:var(--accent);background:var(--accent-soft)}
+.gitem.no{opacity:.45}
+.gitem .rr{font-size:10px;color:var(--muted)}
+.gitem.t{padding:10px 6px}
+@media (prefers-reduced-motion: reduce){.gcap,.gres{animation:none}}
+
 
 /* stone strip on home */
 .strip{display:flex;height:14px;border-radius:4px;overflow:hidden;background:var(--s0);gap:1px}
@@ -529,7 +566,94 @@ const CASTLE = [[0,'更地'],[.02,'石垣 1段目'],[.08,'石垣 2段目'],[.15,
   [.39,'大天守 1層目'],[.47,'大天守 2層目'],[.55,'大天守 3層目'],[.63,'大天守 4層目'],[.71,'大天守 5層目'],[.80,'しゃちほこ'],[.90,'桜が満開（完成）']];
 const castlePts = () => { const c = counts(); return c[1]*.2 + c[2]*.6 + c[3]; };
 const castleStage = () => { const p = castlePts() / Math.max(1, W.length); let s = 0; CASTLE.forEach((x,i)=>{ if (p >= x[0]) s = i; }); return s; };
-function castleSVG(st, cls){
+
+/* ---- ガチャ: looks-only prizes (ぱぷるの着せかえ・お城の飾り・称号) ---- */
+const GSLOT = {hat:'ぼうし・かみかざり', face:'顔', neck:'首まわり', deco:'お城の飾り', title:'称号'};
+const GRARE = ['ノーマル','レア','激レア'];
+/* art: wearables use the ぱぷる picture's 420×409 space; お城の飾り use the castle's 300×186 space (b = behind the castle) */
+const GITEMS = [
+ {id:'hachi', slot:'hat', r:0, name:'はちまき', art:'<path d="M92 118 Q190 84 296 112 L298 134 Q190 106 95 142Z" fill="#e11d48"/><circle cx="194" cy="104" r="12" fill="#fff"/><circle cx="194" cy="104" r="6" fill="#e11d48"/><path d="M292 118 L338 98 L330 126Z M292 126 L334 146 L314 154Z" fill="#e11d48"/>'},
+ {id:'ribbon', slot:'hat', r:0, name:'大きなリボン', art:'<path d="M150 62 L104 32 L100 92Z M150 62 L196 34 L202 92Z" fill="#f472b6" stroke="#db2777" stroke-width="4"/><circle cx="151" cy="62" r="14" fill="#db2777"/>'},
+ {id:'sakura', slot:'hat', r:0, name:'桜のかんざし', art:'<g transform="translate(118 92)">'+[0,72,144,216,288].map(a=>`<ellipse cx="0" cy="-16" rx="11" ry="16" fill="#f9a8d4" stroke="#ec4899" stroke-width="2" transform="rotate(${a})"/>`).join('')+'<circle r="7" fill="#fde047"/></g><path d="M130 100 L172 132" stroke="#a16207" stroke-width="5" stroke-linecap="round"/>'},
+ {id:'wizard', slot:'hat', r:1, name:'魔法使いのぼうし', art:'<path d="M112 84 Q170 40 214 -46 Q238 30 282 80Z" fill="#4c1d95"/><ellipse cx="196" cy="84" rx="104" ry="20" fill="#5b21b6"/><path d="M206 10 l7 15 16 2 -12 11 3 16 -14 -8 -14 8 3 -16 -12 -11 16 -2z" fill="#fde047"/>'},
+ {id:'kabuto', slot:'hat', r:2, name:'金の前立ての兜', art:'<path d="M96 112 Q196 -6 296 112Z" fill="#1f2937"/><rect x="88" y="104" width="216" height="18" rx="9" fill="#374151"/><path d="M146 70 Q196 -42 246 70 Q196 18 146 70Z" fill="#f5b301" stroke="#a16207" stroke-width="3"/><circle cx="196" cy="70" r="10" fill="#f5b301" stroke="#a16207" stroke-width="3"/>'},
+ {id:'crown', slot:'hat', r:2, name:'王かん', art:'<path d="M128 74 L138 14 L168 48 L196 0 L224 48 L254 14 L264 74Z" fill="#facc15" stroke="#a16207" stroke-width="4" stroke-linejoin="round"/><circle cx="196" cy="56" r="8" fill="#e11d48"/><circle cx="160" cy="62" r="6" fill="#2563eb"/><circle cx="232" cy="62" r="6" fill="#16a34a"/>'},
+ {id:'glasses', slot:'face', r:0, name:'まるメガネ', art:'<g fill="none" stroke="#1f2937" stroke-width="6"><circle cx="134" cy="168" r="34"/><circle cx="240" cy="172" r="34"/><path d="M168 168 Q187 158 206 170"/></g>'},
+ {id:'sunglass', slot:'face', r:1, name:'サングラス', art:'<g fill="#111827" stroke="#111827" stroke-width="5"><path d="M98 150 L172 152 Q170 196 134 196 Q100 194 98 150Z"/><path d="M204 154 L278 156 Q276 200 240 200 Q206 198 204 154Z"/><path d="M172 156 Q188 148 204 158" fill="none"/></g><path d="M112 160 L130 160" stroke="#9ca3af" stroke-width="5" stroke-linecap="round"/>'},
+ {id:'bowtie', slot:'neck', r:0, name:'ちょうネクタイ', art:'<path d="M178 240 L136 218 L136 262Z M178 240 L220 218 L220 262Z" fill="#dc2626" stroke="#991b1b" stroke-width="3"/><circle cx="178" cy="240" r="10" fill="#991b1b"/>'},
+ {id:'scarf', slot:'neck', r:0, name:'あったかマフラー', art:'<path d="M110 222 Q180 250 252 222 L256 244 Q180 274 106 244Z" fill="#f97316"/><path d="M220 240 L232 300 L206 300 L200 246Z" fill="#ea580c"/><path d="M120 232 L248 232" stroke="#fff" stroke-width="4" stroke-dasharray="10 8" opacity=".7"/>'},
+ {id:'medal', slot:'neck', r:1, name:'金メダル', art:'<path d="M150 226 L178 270 L206 226" fill="none" stroke="#2563eb" stroke-width="10"/><circle cx="178" cy="282" r="22" fill="#facc15" stroke="#a16207" stroke-width="4"/><path d="M178 270 l4 8 9 1 -7 6 2 9 -8 -5 -8 5 2 -9 -7 -6 9 -1z" fill="#a16207"/>'},
+ {id:'nobori', slot:'deco', r:0, name:'のぼり旗', art:'<g><rect x="30" y="112" width="3" height="58" fill="#78716c"/><rect x="33" y="114" width="14" height="40" fill="#e11d48"/><rect x="267" y="112" width="3" height="58" fill="#78716c"/><rect x="253" y="114" width="14" height="40" fill="#2563eb"/></g>'},
+ {id:'chochin', slot:'deco', r:0, name:'ちょうちん', art:'<g>'+[96,204].map(x=>`<path d="M${x} 128 L${x} 134" stroke="#57534e"/><ellipse cx="${x}" cy="142" rx="7" ry="9" fill="#ef4444" stroke="#991b1b"/><rect x="${x-4}" y="132" width="8" height="2" fill="#1c1917"/><rect x="${x-4}" y="150" width="8" height="2" fill="#1c1917"/>`).join('')+'</g>'},
+ {id:'moon', slot:'deco', r:0, b:1, name:'お月さま', art:'<circle cx="262" cy="32" r="15" fill="#fde68a"/><circle cx="268" cy="27" r="13" fill="var(--bg,#f5f4f9)" opacity=".0"/>'},
+ {id:'pine', slot:'deco', r:0, name:'松の木', art:'<g><rect x="57" y="150" width="4" height="20" fill="#92400e"/><path d="M44 156 L59 134 L74 156Z M47 146 L59 126 L71 146Z" fill="#15803d"/><rect x="239" y="150" width="4" height="20" fill="#92400e"/><path d="M226 156 L241 134 L256 156Z M229 146 L241 126 L253 146Z" fill="#15803d"/></g>'},
+ {id:'crane', slot:'deco', r:1, b:1, name:'空を飛ぶ鶴', art:'<g fill="#fff" stroke="#57534e" stroke-width="1.2"><path d="M40 40 Q56 26 70 38 Q84 26 100 34 Q82 40 72 46 Q60 48 40 40Z"/><circle cx="100" cy="34" r="3" fill="#e11d48" stroke="none"/></g>'},
+ {id:'rainbow', slot:'deco', r:1, b:1, name:'にじ', art:'<g fill="none" stroke-width="5" opacity=".75">'+['#ef4444','#f97316','#facc15','#22c55e','#3b82f6','#8b5cf6'].map((c,i)=>`<path d="M${20+i*6} 150 A${130-i*6} ${120-i*6} 0 0 1 ${280-i*6} 150" stroke="${c}"/>`).join('')+'</g>'},
+ {id:'hanabi', slot:'deco', r:2, b:1, name:'打ち上げ花火', art:'<g stroke-width="2.5" stroke-linecap="round">'+[[55,38,'#f43f5e'],[245,30,'#facc15'],[150,18,'#38bdf8']].map(([x,y,c])=>Array.from({length:12},(_,i)=>{const a=i*Math.PI/6;return `<path d="M${x+Math.cos(a)*5} ${y+Math.sin(a)*5} L${x+Math.cos(a)*16} ${y+Math.sin(a)*16}" stroke="${c}"/>`}).join('')).join('')+'</g>'},
+ {id:'t_ganba', slot:'title', r:0, name:'がんばり屋'},
+ {id:'t_hunter', slot:'title', r:0, name:'単語ハンター'},
+ {id:'t_koko', slot:'title', r:0, name:'コツコツ名人'},
+ {id:'t_asa', slot:'title', r:0, name:'朝活リーダー'},
+ {id:'t_spell', slot:'title', r:1, name:'スペルの達人'},
+ {id:'t_memory', slot:'title', r:1, name:'記憶の魔術師'},
+ {id:'t_boss', slot:'title', r:1, name:'ボスハンター'},
+ {id:'t_master', slot:'title', r:2, name:'英単語マスター'},
+ {id:'t_legend', slot:'title', r:2, name:'伝説の城主'},
+];
+const GBY = Object.fromEntries(GITEMS.map(x => [x.id, x]));
+function gc(){ if (!S.gc) S.gc = {tk:1, own:{}, eq:{}, deco:[], quota:-1, sk:-1, n:0}; return S.gc; }
+const wearSVG = () => { const e = gc().eq; return ['hat','face','neck'].map(k => e[k] && GBY[e[k]] ? GBY[e[k]].art : '').join(''); };
+const papuDressed = (cls, alt) => `<span class="pd ${cls||''}"><img src="${PAPURU}" alt="${alt||'ぱぷる'}"><svg viewBox="0 0 420 409" aria-hidden="true">${wearSVG()}</svg></span>`;
+const decoArt = back => gc().deco.map(id => GBY[id]).filter(x => x && !!x.b === back).map(x => x.art).join('');
+const gTitle = () => { const t = gc().eq.title; return t && GBY[t] ? GBY[t].name : ''; };
+function gIcon(x){
+  if (x.slot==='title') return `<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="20" width="56" height="24" rx="12" fill="none" stroke="var(--cta)" stroke-width="3"/><text x="32" y="37" text-anchor="middle" font-size="12" font-weight="700" fill="var(--cta)">称号</text></svg>`;
+  if (x.slot==='deco') return `<svg viewBox="0 0 300 186" aria-hidden="true"><rect x="0" y="170" width="300" height="16" rx="4" fill="#9bc68c"/><path d="M40 170 Q60 150 70 125 L230 125 Q240 150 260 170 Z" fill="#d6d3d1"/>${x.art}</svg>`;
+  return `<span class="pd"><img src="${PAPURU}" alt=""><svg viewBox="0 0 420 409" aria-hidden="true">${x.art}</svg></span>`;
+}
+/* tickets */
+function gcGive(n, why){ gc().tk += n; if (L) (L.tkMsg = L.tkMsg || []).push(`🎟 ガチャ券 +${n}（${why}）`); }
+let gSpin = false, gLast = null;
+function gPull(){
+  const G = gc(); if (G.tk <= 0) return;
+  G.tk--; G.n++;
+  const roll = Math.random(), r = roll < .05 ? 2 : roll < .30 ? 1 : 0;
+  const pool = GITEMS.filter(x => x.r === r), x = pool[Math.floor(Math.random()*pool.length)];
+  const dup = !!G.own[x.id]; G.own[x.id] = (G.own[x.id]||0) + 1;
+  if (dup) S.xp += 30;
+  gLast = {id:x.id, dup}; save();
+}
+function gEquip(id){
+  const G = gc(), x = GBY[id]; if (!x || !G.own[id]) return;
+  if (x.slot==='deco'){ G.deco = G.deco.includes(id) ? G.deco.filter(d => d !== id) : [...G.deco, id]; }
+  else G.eq[x.slot] = G.eq[x.slot] === id ? null : id;
+  save();
+}
+function gachaTab(){
+  const G = gc(), have = Object.keys(G.own).length;
+  const res = gLast && GBY[gLast.id];
+  $app.innerHTML = `<div class="gwrap">
+    <div class="gtop"><button class="x" data-act="tab" data-v="home" aria-label="もどる">×</button><h1>ガチャ</h1></div>
+    <section class="gstage" aria-label="ガチャ">
+      ${gSpin ? `<div class="gcap" aria-label="ガチャを回しています"></div><p>ドキドキ…</p>` :
+        res ? `<div class="gres r${res.r}" role="status"><span class="rar">${GRARE[res.r]}${res.r===2?'！！':''}</span>${gIcon(res)}<b>${esc(res.name)}</b><span class="muted" style="font-size:12px">${GSLOT[res.slot]}</span>${gLast.dup ? '<span>もう持っていたので +30XP</span>' : `<button class="go2" data-act="geq" data-v="${res.id}">${G.deco.includes(res.id)||G.eq[res.slot]===res.id?'つけています':'さっそくつける'}</button>`}</div>`
+        : papuDressed('', 'ぱぷる')}
+      ${gTitle() ? `<span class="gtitle">${esc(gTitle())}</span>` : ''}
+      <p class="gtk">ガチャ券 <b>${G.tk}</b> 枚</p>
+      <button class="go" data-act="gspin" ${G.tk<=0||gSpin?'disabled':''}>${G.tk>0?'ガチャを回す（券1枚）':'ガチャ券がありません'}</button>
+      <p class="hint">ガチャ券は「今日のノルマ達成」で1枚、「今週はじめてのボス撃破」で1枚、「連続7日ごと」に2枚もらえます。当たるのは見た目だけのアイテムです。</p>
+    </section>
+    <p class="hint" style="text-align:center">コレクション ${have} / ${GITEMS.length}　（ノーマル70%・レア25%・激レア5%）</p>
+    ${Object.keys(GSLOT).map(sl => `<section class="gsec"><h2>${GSLOT[sl]}</h2>${sl==='deco' && G.deco.length ? `<div class="card" style="padding:8px">${castleSVG(castleStage(),'s')}</div>` : ''}<div class="ggrid">
+      ${GITEMS.filter(x => x.slot===sl).map(x => { const own = !!G.own[x.id], on = sl==='deco' ? G.deco.includes(x.id) : G.eq[sl]===x.id;
+        return own ? `<button class="gitem${on?' on':''}${sl==='title'?' t':''}" data-act="geq" data-v="${x.id}" aria-pressed="${on}">${gIcon(x)}<span>${esc(x.name)}</span><span class="rr">${GRARE[x.r]}${on?'・つけている':''}</span></button>`
+          : `<div class="gitem no${sl==='title'?' t':''}"><svg viewBox="0 0 64 64" aria-hidden="true"><text x="32" y="42" text-anchor="middle" font-size="30" font-weight="700" fill="var(--muted)">？</text></svg><span>？？？</span><span class="rr">${GRARE[x.r]}</span></div>`; }).join('')}
+    </div></section>`).join('')}
+  </div>${nav()}`;
+}
+
+function castleSVG(st, cls){ return castleSVG0(st, cls).replace(/(<svg[^>]*>)/, m => m + decoArt(true)).replace(/<\/svg>\s*$/, decoArt(false) + '</svg>'); }
+function castleSVG0(st, cls){
   const on = n => st >= n, G = 'class="cg"';
   const roof = (cx, y, w) => `<path d="M${cx-w/2-7} ${y} L${cx+w/2+7} ${y} L${cx+w/2-3} ${y-7} L${cx-w/2+3} ${y-7} Z"/>`;
   const tier = (cx, y, w, h, gable) => ({ wall:`<rect x="${cx-w/2}" y="${y-h}" width="${w}" height="${h}"/>`,
@@ -573,7 +697,9 @@ function hwWords(){
   HWC = {key, list}; return list;
 }
 const hwDesc = h => unitsDesc(h.units) + ((h.pos||'all')!=='all' ? '・' + HWPOS.find(x=>x[0]===h.pos)[1] : '') + (h.order==='rand' ? '・ランダム順' : '・教科書順');
-const RANKS = [[0,'見習い大工'],[200,'石運び'],[500,'石工'],[1000,'足軽大工'],[2000,'大工の棟梁'],[3500,'天守番'],[6000,'築城名人'],[9000,'城代'],[12000,'若殿'],[15000,'お城の主']];
+const RANK_TOP = 125000;
+const RANKS = [[0,'見習い大工'],[200,'石運び'],[500,'石工'],[1000,'足軽大工'],[2000,'大工の棟梁'],[3500,'天守番'],[6000,'築城名人'],[9000,'城代'],[12500,'若殿'],[17000,'侍大将'],[23000,'家老'],[30000,'奉行'],[40000,'大名'],[52000,'城主'],[66000,'名城の城主'],[82000,'将軍'],[100000,'天下人'],[RANK_TOP,'お城の主'],
+  ...Array.from({length:60}, (_,i) => [RANK_TOP + 25000*(i+1), 'お城の主★' + (i+1)])];
 /* 連続日数ボーナス: streak counted as it will be after studying today */
 const streakNow = () => { const t = TODAY(); return S.last === t ? S.streak : (S.last >= 0 && t - S.last === 1) ? S.streak + 1 : 1; };
 const BOSS_PER_DAY = 3;
@@ -585,8 +711,8 @@ function rankCard(){
   const r = rankOf(S.xp), cur = RANKS[r], nxt = RANKS[r+1];
   const pct = nxt ? Math.round(100 * (S.xp - cur[0]) / (nxt[0] - cur[0])) : 100;
   return `<section class="rank" aria-label="ランク"><div class="rk-top"><span class="rk-badge" aria-hidden="true">${r+1}</span>
-    <div class="rk-name"><small>いまのランク</small><b>${esc(cur[1])}</b></div><span class="rk-xp num">${S.xp.toLocaleString()}<small> XP</small></span></div>
-    <div class="rk-steps" aria-hidden="true">${RANKS.map((x,i)=>`<i class="${i<r?'done':i===r?'now':''}"></i>`).join('')}</div>
+    <div class="rk-name"><small>いまのランク</small><b>${esc(cur[1])}</b>${gTitle()?`<span class="gtitle">${esc(gTitle())}</span>`:''}</div><span class="rk-xp num">${S.xp.toLocaleString()}<small> XP</small></span></div>
+    <div class="rk-steps" aria-hidden="true">${(()=>{ const a = Math.max(0, Math.min(r-4, RANKS.length-10)); return RANKS.slice(a, a+10).map((x,j)=>{ const i = a+j; return `<i class="${i<r?'done':i===r?'now':j===9?'last':''}"></i>`; }).join(''); })()}</div>
     <div class="bar"><b style="width:${pct}%"></b></div>
     <p class="hint">${nxt ? `あと <b class="num">${(nxt[0]-S.xp).toLocaleString()}</b> XPで「${esc(nxt[1])}」にランクアップ！` + (()=>{ const d = streakNow(), m = streakMult(d); return m > 1 ? `<br>🔥${S.last===TODAY()?'':'今日やると'}連続${d}日ボーナス：もらえるXPが <b class="num">×${m}</b>` : `<br>3日続けると、もらえるXPが×1.2に！`; })() : '最高ランク「お城の主」！ このまま定期テストまで走りきろう'}</p></section>`;
 }
@@ -687,6 +813,7 @@ function home(){
     <button class="card" data-act="tab" data-v="map" style="text-align:left;display:grid;gap:8px"><div style="display:flex;justify-content:space-between"><b>お城の石垣（${W.length}語）</b><span class="muted num">${Math.round(100*counts()[3]/W.length)}% 完成</span></div>${castleSVG(castleStage(),'s')}<p class="cinfo" style="margin:0">${castleInfo()}</p>${strip()}${legend()}</button>
     <h2 class="sec">ゲーム・特訓</h2>
     <div class="tiles">
+      <button class="tile gacha" data-act="gacha">${papuDressed('', 'きせかえたぱぷる')}<span class="gt"><b>ガチャ</b><span class="big">🎟 ${gc().tk}<small class="muted"> 枚</small></span><span>ぱぷるの着せかえ・お城の飾り・称号 ${Object.keys(gc().own).length} / ${GITEMS.length}</span></span></button>
       <button class="tile" data-act="ta"><b>1分タイムアタック</b><span class="big">${S.ta}</span><span>自己ベスト（問）</span></button>
       <button class="tile boss${boss?' done':''}" data-act="boss"><b>今週のボス戦</b><span class="big">${bossLeft()<=0?'また明日':boss?'撃破！':'挑戦'}</span><span>${bossLeft()<=0?'今日の3回は終わり':`今日あと${bossLeft()}回挑戦できる`}</span></button>
       <button class="tile" data-act="phr"><b>熟語</b><span class="big num">${P.filter(p=>S.pr[p.id]&&S.pr[p.id][0]>=3).length}<small class="muted"> / ${P.length}</small></span><span>Call me … など</span></button>
@@ -1013,11 +1140,11 @@ function finish(){
   const t = TODAY(); const k = L.kind;
   let title = 'レッスン完了！', extra = '';
   if (k==='learn'){ const n = L.qs.length; L = null; sfx('clear');
-    $app.innerHTML = `<div class="res"><img class="p hop" src="${PAPURU}" alt="ぱぷる"><h1>${n}語を見ました</h1><p>覚えたら、テストで確かめよう。この${n}語が先に出ます。</p>
+    $app.innerHTML = `<div class="res">${papuDressed('p hop', 'ぱぷる')}<h1>${n}語を見ました</h1><p>覚えたら、テストで確かめよう。この${n}語が先に出ます。</p>
       <button class="go" data-act="study" data-v="normal">テストする（10問）</button><button class="go2" data-act="learn">もう一度見る</button><button class="ghost" data-act="home">ホームにもどる</button></div>`; return; }
   if (k==='ta'){ const best = L.score > S.ta; if (best) S.ta = L.score; L.xp = L.score*6 + (best && L.score >= 3 ? 50 : 0); title = best ? '自己ベスト更新！' : 'タイムアップ！';
     extra = `<div class="rgrid"><div class="rbox"><small>正解</small><b>${L.score}</b></div><div class="rbox"><small>自己ベスト</small><b>${S.ta}</b></div><div class="rbox"><small>獲得XP</small><b>+${L.xp}</b></div></div>${best && L.score >= 3 ? '<p class="grow">自己ベストボーナス +50XP</p>' : ''}`; }
-  else if (k==='boss'){ const win = L.hp===0, firstWin = win && !S.boss[weekId()]; if (win){ S.boss[weekId()] = true; if (firstWin) L.xp += 200; } title = win ? 'ボス撃破！' : 'ボスに負けた…';
+  else if (k==='boss'){ const win = L.hp===0, firstWin = win && !S.boss[weekId()]; if (win){ S.boss[weekId()] = true; if (firstWin){ L.xp += 200; gcGive(1, '今週はじめてのボス撃破'); } } title = win ? 'ボス撃破！' : 'ボスに負けた…';
     extra = `<p>${win ? (firstWin ? '今週はじめての撃破ボーナス +200XP。' : '今週のボーナスはもらい済み。') + '来週また新しいボスが来ます。' : 'まちがえた単語を復習して、もう一度挑戦しよう。'}</p>`; }
   else if (k==='diag'){ const el = L.qs.filter(q=>q.w.el && !q.retry), ot = L.qs.filter(q=>!q.w.el && !q.retry);
     const r1 = el.filter(q=>rec(q.w.no)).length/Math.max(1,el.length), r2 = ot.filter(q=>rec(q.w.no)).length/Math.max(1,ot.length);
@@ -1028,6 +1155,10 @@ function finish(){
       ${r1 >= .75 ? `<button class="go2" data-act="markel">小学校で習った${W.filter(w=>w.el).length}語も「定着中」にする</button>` : ''}`; }
   if (L.miss.length===0 && L.total >= 8 && k!=='ta' && k!=='diag'){ L.xp += 20; extra += '<p class="grow">ノーミスボーナス +20XP</p>'; }
   if (k!=='diag' && L.xp > 0){ const d = streakNow(), m = streakMult(d), b = Math.round(L.xp*(m-1)); if (b > 0){ L.xp += b; extra += `<p class="grow">🔥連続${d}日ボーナス ×${m} +${b}XP</p>`; } }
+  { const G = gc(), pl = plan(), d = streakNow();
+    if ((k==='study') && G.quota !== t && S.dNew >= pl.newPer && S.dRev >= pl.due){ G.quota = t; gcGive(1, '今日のノルマ達成'); }
+    if (k!=='diag' && d >= 7 && d % 7 === 0 && G.sk !== t){ G.sk = t; gcGive(2, `連続${d}日`); }
+    if (L.tkMsg) extra += L.tkMsg.map(m => `<p class="grow">${m}　<button class="ghost" data-act="gacha" style="display:inline;width:auto;margin:0;padding:2px 8px">ガチャへ</button></p>`).join(''); }
   S.xp += L.xp;
   setTimeout(() => sendReport(true), 300);
   if (S.last !== t){ S.streak = (S.last >= 0 && t - S.last === 1) ? S.streak+1 : 1; S.last = t; }
@@ -1056,6 +1187,9 @@ $app.addEventListener('click', e => {
   else if (a==='study') startLesson('study', v);
   else if (['diag','phr','forms','ta','boss'].includes(a)) startLesson(a);
   else if (a==='home'){ L = null; tab = 'home'; render(); }
+  else if (a==='gacha'){ gLast = null; tab = 'gacha'; render(); }
+  else if (a==='gspin'){ if (gSpin || gc().tk <= 0) return; gSpin = true; gLast = null; render(false); setTimeout(() => { gPull(); gSpin = false; sfx('clear'); render(false); }, 1300); }
+  else if (a==='geq'){ gEquip(v); render(false); }
   else if (a==='quit'){ clearInterval(timer); L = null; render(); }
   /* one tap answers; for English answers, read the correct one aloud just after the result sound */
   else if (a==='pick' && L && !L.checked){ const q = L.qs[L.i]; L.sel = v; check(); if (q.type==='je'||q.type==='cloze'||q.type==='pje') setTimeout(()=>say(q.correct), 450); }
@@ -1117,7 +1251,7 @@ $app.addEventListener('keydown', e => {
 });
 function render(top=true){
   if (L) return lesson();
-  if (tab==='map') mapTab(); else if (tab==='words') wordsTab(); else if (tab==='set') setTab(); else home();
+  if (tab==='map') mapTab(); else if (tab==='words') wordsTab(); else if (tab==='set') setTab(); else if (tab==='gacha') gachaTab(); else home();
   if (toast && tab==='home'){ const p = document.createElement('p'); p.className = 'grow'; p.textContent = toast; $app.insertBefore(p, $app.children[1]); toast = ''; }
   if (top) window.scrollTo(0,0);
 }
